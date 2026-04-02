@@ -5,4 +5,11 @@ async function dohash(value, saltValue)
     const result = await bcrypt.hash(value, saltValue);
     return result;
 }
-export default {dohash};
+
+async function doHashValidation(value, hash)
+{
+    const result = await bcrypt.compare(value, hash);
+    return result;
+}
+
+export default {dohash, doHashValidation};

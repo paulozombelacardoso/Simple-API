@@ -11,9 +11,9 @@ const app = express();
 app.use(cors());
 app.use(helmet());
 app.use(cookieParser());
-app.use('/api/auth', authRouter);
 app.use(express.json());
 app.use(express.urlencoded({extended: true}));
+app.use('/api/auth', authRouter);
 
 mongoose.connect(process.env.MONGODB_URI).then(()=>{
     console.log("Connected to MongoDB");
