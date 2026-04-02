@@ -58,7 +58,7 @@ async function signIn(req, res)
             UserId: existingUser._id,
             email: existingUser.email,
             verfied: existingUser.verified,
-        }, JWT_SECRET);
+        }, JWT_SECRET, {expiresIn: "8h"});
 
         res.cookie('Authorization', 'Bearer ' + token, { expires: new Date(Date.now() + 8 * 3600000),
             httpOnly: process.env.NODE_ENV === 'production', secure: process.env.NODE_ENV === 'production',
@@ -73,4 +73,30 @@ async function signIn(req, res)
         res.status(500).json({message: "Internal server error"});
     }    
 }
-export default { signUp, signIn };
+
+async function signOut(req, res)
+{
+    try {
+        res.status(200).clearCookie('Authorization').json({success: true, message: "Sign-out successful"});
+    } catch (error) {
+        console.log(`Error in signOut: ${error}`);
+        res.status(500).json({message: "Internal server error"});
+    }
+}
+
+async function sendVerificationEmail(req, res)
+{
+    const {email} = req.body;
+    try {
+        const existingUser = await User.findOne({email});
+        if (!existingUser)
+        {
+            return res.status(404).json({sucess: false , message: "User not found"});
+        }
+    } catch (error) {
+        console.log(`Error in sendVerificationEmail: ${error}`);
+        res.status(500).json({message: "Internal server error"});
+    }
+}
+
+export default { signUp, signIn, signOut, sendVerificationEmail};
