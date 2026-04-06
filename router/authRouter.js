@@ -18,5 +18,9 @@ router.post('/signout', verifyToken, (req, res) =>
 {
     authController.signOut(req, res);
 });
+router.patch('/send-verification-email', (req, res) =>
+{
+    authController.sendVerificationEmail(req, res);
+});
 
 export default router;

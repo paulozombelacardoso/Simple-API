@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt';
+import createHmac from 'crypto-js/hmac-sha256.js';
 
 async function dohash(value, saltValue)
 {
@@ -12,4 +13,10 @@ async function doHashValidation(value, hash)
     return result;
 }
 
-export default {dohash, doHashValidation};
+async function hmacProcess(value, key) 
+{
+    const result = createHmac('sha256', key).update(value).digest('hex');  
+    return result;
+}
+
+export default {dohash, doHashValidation, hmacProcess};
