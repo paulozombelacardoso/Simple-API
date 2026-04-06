@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import mongoose from 'mongoose';
 
 import authRouter from './router/authRouter.js';
+import postRouter from './router/postRouter.js';
 
 const app = express();
 app.use(cors());
@@ -14,6 +15,7 @@ app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({extended: true}));
 app.use('/api/auth', authRouter);
+app.use('/api/posts', postRouter);
 
 mongoose.connect(process.env.MONGODB_URI).then(()=>{
     console.log("Connected to MongoDB");
@@ -30,5 +32,3 @@ app.listen(PORT, (error) =>
     }
     console.log(`Server is running on port ${PORT}`);
 });
-
-// mongodb+srv://paulozombelacardoso_db_user:<db_password>@cluster0.psqrzlj.mongodb.net/?appName=Cluster0

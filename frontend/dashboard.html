@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - PostMaster</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav style="border-bottom: 1px solid var(--glass-border); padding: 1rem 0; margin-bottom: 2rem;">
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center; padding: 0 2rem;">
+            <div style="font-size: 1.5rem; font-weight: 800; background: linear-gradient(to right, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                PostMaster
+            </div>
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <span id="user-email" style="color: var(--text-muted); font-size: 0.875rem;"></span>
+                <button onclick="logout()" class="btn btn-secondary btn-sm" style="padding: 0.5rem 1rem;">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h1>Your Posts</h1>
+            <button onclick="openModal()" class="btn btn-primary">
+                + Create Post
+            </button>
+        </div>
+
+        <div id="posts-container" class="posts-grid">
+            <!-- Posts will be loaded here -->
+        </div>
+
+        <div id="pagination" class="pagination">
+            <!-- Pagination buttons -->
+        </div>
+    </main>
+
+    <!-- Modal for Create/Edit -->
+    <div id="post-modal" class="modal-overlay">
+        <div class="glass-container modal">
+            <h2 id="modal-title">Create New Post</h2>
+            <form id="post-form">
+                <input type="hidden" id="post-id">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="post-title-input" placeholder="Post Title" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="post-desc-input" rows="4" placeholder="Tell your story..." required></textarea>
+                </div>
+                <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
+                    <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Post</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification-container" class="notification"></div>
+
+    <script src="app.js"></script>
+    <script>
+        // Check authentication
+        if (!localStorage.getItem('token')) {
+            window.location.href = 'index.html';
+        }
+
+        // Initialize dashboard
+        renderPosts();
+
+        // Modal Logic
+        function openModal(post = null) {
+            const modal = document.getElementById('post-modal');
+            const title = document.getElementById('modal-title');
+            const form = document.getElementById('post-form');
+            
+            if (post) {
+                title.innerText = 'Edit Post';
+                document.getElementById('post-id').value = post._id;
+                document.getElementById('post-title-input').value = post.title;
+                document.getElementById('post-desc-input').value = post.description;
+            } else {
+                title.innerText = 'Create New Post';
+                form.reset();
+                document.getElementById('post-id').value = '';
+            }
+            
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('post-modal').style.display = 'none';
+        }
+
+        document.getElementById('post-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('post-id').value;
+            const title = document.getElementById('post-title-input').value;
+            const description = document.getElementById('post-desc-input').value;
+
+            if (id) {
+                await updatePost(id, { title, description });
+            } else {
+                await createPost({ title, description });
+            }
+            closeModal();
+            renderPosts();
+        };
+
+        // Close modal on outside click
+        window.onclick = (e) => {
+            const modal = document.getElementById('post-modal');
+            if (e.target === modal) closeModal();
+        };
+    </script>
+</body>
+</html>

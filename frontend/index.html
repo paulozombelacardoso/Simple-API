@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PostMaster - Simple API Testing</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh;">
+        <div class="glass-container" style="width: 100%; max-width: 450px;">
+            <h1 id="auth-title">Welcome Back</h1>
+            <p id="auth-subtitle" style="color: var(--text-muted); margin-bottom: 2rem;">Sign in to manage your posts</p>
+
+            <form id="auth-form">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email" placeholder="you@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" placeholder="••••••••" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                    Sign In
+                </button>
+            </form>
+
+            <div class="auth-switch">
+                Don't have an account? <a href="#" id="toggle-auth">Create one</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification-container" class="notification"></div>
+
+    <script src="app.js"></script>
+    <script>
+        // Simple Auth Toggle
+        const toggleBtn = document.getElementById('toggle-auth');
+        const authTitle = document.getElementById('auth-title');
+        const authSubtitle = document.getElementById('auth-subtitle');
+        const submitBtn = document.querySelector('#auth-form button');
+        let isLogin = true;
+
+        toggleBtn.onclick = (e) => {
+            e.preventDefault();
+            isLogin = !isLogin;
+            authTitle.innerText = isLogin ? 'Welcome Back' : 'Get Started';
+            authSubtitle.innerText = isLogin ? 'Sign in to manage your posts' : 'Create an account to start posting';
+            submitBtn.innerText = isLogin ? 'Sign In' : 'Sign Up';
+            toggleBtn.innerHTML = isLogin ? 'Create one' : 'Sign in instead';
+            document.querySelector('.auth-switch').firstChild.textContent = isLogin ? "Don't have an account? " : "Already have an account? ";
+        }
+
+        document.getElementById('auth-form').onsubmit = (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            if (isLogin) {
+                signIn(email, password);
+            } else {
+                signUp(email, password);
+            }
+        };
+
+        // Check if already logged in
+        if (localStorage.getItem('token')) {
+            window.location.href = 'dashboard.html';
+        }
+    </script>
+</body>
+</html>
