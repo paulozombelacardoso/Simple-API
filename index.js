@@ -3,9 +3,8 @@ import 'dotenv/config';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import mongoose from 'mongoose';
+import connectDB from './config/db.js';
 
-mongoose.set('strictQuery', false);
 
 import authRouter from './router/authRouter.js';
 import postRouter from './router/postRouter.js';
@@ -16,14 +15,11 @@ app.use(helmet());
 app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({extended: true}));
+
 app.use('/api/auth', authRouter);
 app.use('/api/posts', postRouter);
 
-mongoose.connect(process.env.MONGODB_URI).then(()=>{
-    console.log("✅ Connected to MongoDB");
-}).catch((error)=>{
-    console.error("❌ Error connecting to MongoDB: ", error);
-});
+connectDB();
 
 const PORT = process.env.PORT || 3000;
 

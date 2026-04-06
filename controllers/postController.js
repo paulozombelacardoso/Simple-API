@@ -40,7 +40,7 @@ async function getPosts(req, res) {
             currentPage: page,
         });
     } catch (error) {
-        console.log(`Error in getPosts: ${error}`);
+        //console.log(`Error in getPosts: ${error}`);
         res.status(500).json({ success: false, message: "Internal server error" });
     }
 }
@@ -66,7 +66,7 @@ async function updatePost(req, res) {
         const result = await post.save();
         res.status(200).json({ success: true, message: "Post updated successfully", post: result });
     } catch (error) {
-        console.log(`Error in updatePost: ${error}`);
+        //console.log(`Error in updatePost: ${error}`);
         res.status(500).json({ success: false, message: "Internal server error" });
     }
 }
@@ -81,7 +81,7 @@ async function deletePost(req, res) {
         }
         res.status(200).json({ success: true, message: "Post deleted successfully" });
     } catch (error) {
-        console.log(`Error in deletePost: ${error}`);
+        //console.log(`Error in deletePost: ${error}`);
         res.status(500).json({ success: false, message: "Internal server error" });
     }
 }
