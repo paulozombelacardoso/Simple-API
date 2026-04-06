@@ -1,15 +1,16 @@
 import validator from "../middlewares/validator.js";
 import hashing from "../utils/hashing.js";
 import User from "../models/usersModel.js";
+import TempUser from "../models/tempUserModel.js";
 import jwt from "jsonwebtoken";
 import transport from "../middlewares/sendEmail.js";
-import hashedCodeValue from "../utils/hashing.js";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const HMAC_VERIFICATION_SECRET = process.env.HMAC_VERIFICATION_SECRET;
 
 async function signUp(req, res) {
-    const { email, password } = req.body;
+    let { email, password } = req.body;
+    if (email) email = email.trim().toLowerCase();
     try {
         const { error, value } = validator.signUpSchema.validate({ email, password });
         if (error) {
@@ -17,19 +18,32 @@ async function signUp(req, res) {
         }
         const existingUser = await User.findOne({ email });
         if (existingUser) {
-            return res.status(409).json({ sucess: false, message: "Email aalready exists" });
+            return res.status(409).json({ sucess: false, message: "Email already exists" });
         }
         const hashedPassword = await hashing.dohash(password, 10);
 
-        // Create the user in the database (this part is not implemented here, but you would typically save the user with the hashed password)
-        const newUser = new User({
-            email,
-            password: hashedPassword,
-
+        const codeValue = Math.floor(100000 + Math.random() * 900000).toString();
+        let info = await transport.sendMail({
+            from: process.env.NODE_CODE_SENDING_EMAIL_ADDRESS,
+            to: email,
+            subject: "Verification Code",
+            html: `<h1>Your verification code is: ${codeValue}</h1>`,
         });
-        const result = await newUser.save();
-        result.password = undefined;
-        res.status(201).json({ sucess: true, message: "Your account has been created Successfully", user: result });
+        // console.log(`[DEBUG] Verification code for ${email}: ${codeValue}`);
+        if (info.accepted && info.accepted.map(e => e.toLowerCase()).includes(email)) {
+            const hashedCode = await hashing.hmacProcess(codeValue, HMAC_VERIFICATION_SECRET);
+            await TempUser.findOneAndUpdate(
+                { email },
+                { 
+                    password: hashedPassword, 
+                    verificationCode: hashedCode, 
+                    verificationCodeValidation: Date.now() 
+                },
+                { upsert: true, new: true }
+            );
+            return res.status(201).json({ sucess: true, message: "Verification code sent to your email" });
+        }
+        return res.status(400).json({ sucess: false, message: "Failed to send verification email" });
     } catch (error) {
         console.log(`Error in signUp: ${error}`);
         res.status(500).json({ message: "Internal server error" });
@@ -83,27 +97,33 @@ async function signOut(req, res) {
 }
 
 async function sendVerificationEmail(req, res) {
-    const { email } = req.body;
+    let { email } = req.body;
+    if (email) email = email.trim().toLowerCase();
     try {
         const existingUser = await User.findOne({ email });
-        if (!existingUser) {
-            return res.status(404).json({ sucess: false, message: "User not found" });
-        }
-        if (existingUser.verified) {
+        if (existingUser && existingUser.verified) {
             return res.status(400).json({ sucess: true, message: "You are already verified" });
         }
+
+        const tempUser = await TempUser.findOne({ email });
+        if (!tempUser) {
+            return res.status(404).json({ sucess: false, message: "No pending registration found" });
+        }
+
         const codeValue = Math.floor(100000 + Math.random() * 900000).toString();
         let info = await transport.sendMail({
             from: process.env.NODE_CODE_SENDING_EMAIL_ADDRESS,
-            to: existingUser.email,
+            to: email,
             subject: "Verification Code",
             html: `<h1>Your verification code is: ${codeValue}</h1>`,
         })
-        if (info.accepted[0] === existingUser.email) {
-            const hashedCode = await hashedCodeValue.hmacProcess(codeValue, HMAC_VERIFICATION_SECRET);
-            existingUser.verificationCode = hashedCode;
-            existingUser.verificationCodeValidation = Date.now();
-            await existingUser.save();
+        //console.log(`[DEBUG] Resending verification code for ${email}: ${codeValue}`);
+
+        if (info.accepted && info.accepted.map(e => e.toLowerCase()).includes(email)) {
+            const hashedCode = await hashing.hmacProcess(codeValue, HMAC_VERIFICATION_SECRET);
+            tempUser.verificationCode = hashedCode;
+            tempUser.verificationCodeValidation = Date.now();
+            await tempUser.save();
             return res.status(200).json({ sucess: true, message: "verification code sent to your email" });
         }
         return res.status(400).json({ sucess: false, message: "Failed to send verification email" });
@@ -114,34 +134,38 @@ async function sendVerificationEmail(req, res) {
 }
 
 async function verifyVerificationCode(req, res) {
-    const { email, providedCode } = req.body;
+    let { email, providedCode } = req.body;
+    if (email) email = email.trim().toLowerCase();
     try {
         const { error, value } = validator.acceptCodeSchema.validate({ email, providedCode });
         if (error) {
             return res.status(401).json({ sucess: false, message: error.details[0].message });
         }
         const codeValue = providedCode.toString();
-        const existingUser = await User.findOne({ email }).select("+verificationCode +verificationCodeValidation");
-        if (existingUser.verified) {
-            return res.status(400).json({ sucess: true, message: "You are already verified" });
-        }
-        if (!existingUser.verificationCode || !existingUser.verificationCodeValidation) {
-            return res.status(404).json({ sucess: false, message: "Invalid verification code" });
+        const tempUser = await TempUser.findOne({ email });
+        
+        if (!tempUser) {
+            return res.status(404).json({ sucess: false, message: "No pending registration found" });
         }
 
-        if (Date.now() - existingUser.verificationCodeValidation > 5 * 60 * 1000) {
+        if (Date.now() - tempUser.verificationCodeValidation > 5 * 60 * 1000) {
             return res.status(404).json({ sucess: false, message: "Verification code has expired" });
         }
-        const hashedCodeValueResult = await hashedCodeValue.hmacProcess(codeValue, HMAC_VERIFICATION_SECRET);
-        if (hashedCodeValueResult === existingUser.verificationCode) {
-            existingUser.verified = true;
-            existingUser.verificationCode = undefined;
-            existingUser.verificationCodeValidation = undefined;
-            await existingUser.save();
-            return res.status(200).json({ sucess: true, message: "Your count has been verified" });
+        
+        const hashedCodeValueResult = await hashing.hmacProcess(codeValue, HMAC_VERIFICATION_SECRET);
+        if (hashedCodeValueResult === tempUser.verificationCode) {
+            const newUser = new User({
+                email: tempUser.email,
+                password: tempUser.password,
+                verified: true
+            });
+            await newUser.save();
+            await TempUser.deleteOne({ email });
+            return res.status(200).json({ sucess: true, message: "Your account has been created and verified successfully" });
         }
-        return res.status(400).json({ sucess: false, message: "Unexpected occured!" });
+        return res.status(400).json({ sucess: false, message: "Invalid verification code" });
     } catch (error) {
+        console.log(`Error in verifyVerificationCode: ${error}`);
         return res.status(500).json({ message: "Internal server error" });
     }
 }

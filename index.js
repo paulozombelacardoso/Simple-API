@@ -5,6 +5,8 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import mongoose from 'mongoose';
 
+mongoose.set('strictQuery', false);
+
 import authRouter from './router/authRouter.js';
 import postRouter from './router/postRouter.js';
 
@@ -18,9 +20,9 @@ app.use('/api/auth', authRouter);
 app.use('/api/posts', postRouter);
 
 mongoose.connect(process.env.MONGODB_URI).then(()=>{
-    console.log("Connected to MongoDB");
+    console.log("✅ Connected to MongoDB");
 }).catch((error)=>{
-    console.error("Error connecting to MongoDB: ", error);
+    console.error("❌ Error connecting to MongoDB: ", error);
 });
 
 const PORT = process.env.PORT || 3000;
