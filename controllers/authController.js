@@ -99,19 +99,51 @@ async function sendVerificationEmail(req, res) {
             subject: "Verification Code",
             html: `<h1>Your verification code is: ${codeValue}</h1>`,
         })
-        if (info.accepted[0] === existingUser.email)
-        {
+        if (info.accepted[0] === existingUser.email) {
             const hashedCode = await hashedCodeValue.hmacProcess(codeValue, HMAC_VERIFICATION_SECRET);
             existingUser.verificationCode = hashedCode;
             existingUser.verificationCodeValidation = Date.now();
             await existingUser.save();
-            return res.status(200).json({sucess: true, message: "verification code sent to your email"});
+            return res.status(200).json({ sucess: true, message: "verification code sent to your email" });
         }
-        return res.status(400).json({sucess: false, message: "Failed to send verification email"});
+        return res.status(400).json({ sucess: false, message: "Failed to send verification email" });
     } catch (error) {
         console.log(`Error in sendVerificationEmail: ${error}`);
         res.status(500).json({ message: "Internal server error" });
     }
 }
 
-export default { signUp, signIn, signOut, sendVerificationEmail };
+async function verifyVerificationCode(req, res) {
+    const { email, providedCode } = req.body;
+    try {
+        const { error, value } = validator.acceptCodeSchema.validate({ email, providedCode });
+        if (error) {
+            return res.status(401).json({ sucess: false, message: error.details[0].message });
+        }
+        const codeValue = providedCode.toString();
+        const existingUser = await User.findOne({ email }).select("+verificationCode +verificationCodeValidation");
+        if (existingUser.verified) {
+            return res.status(404).json({ sucess: true, message: "You are already verified" });
+        }
+        if (!existingUser.verificationCode || !existingUser.verificationCodeValidation) {
+            return res.status(404).json({ sucess: false, message: "Invalid verification code" });
+        }
+
+        if (Date.now() - existingUser.verificationCodeValidation > 5 * 60 * 1000) {
+            return res.status(404).json({ sucess: false, message: "Verification code has expired" });
+        }
+        const hashedCodeValueResult = await hashedCodeValue.hmacProcess(codeValue, HMAC_VERIFICATION_SECRET);
+        if (hashedCodeValueResult === existingUser.verificationCode) {
+            existingUser.verified = true;
+            existingUser.verificationCode = undefined;
+            existingUser.verificationCodeValidation = undefined;
+            await existingUser.save();
+            return res.status(200).json({ sucess: true, message: "Your count has been verified" });
+        }
+        return res.status(400).json({ sucess: false, message: "Unexpected occured!" });
+    } catch (error) {
+        return res.status(500).json({ message: "Internal server error" });
+    }
+}
+
+export default { signUp, signIn, signOut, sendVerificationEmail, verifyVerificationCode };
