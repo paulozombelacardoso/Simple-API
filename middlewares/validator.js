@@ -31,6 +31,11 @@ const acceptCodeSchema = joi.object({
         tlds: ['com', 'net', 'org', 'edu', 'gov']
     }),
     providedCode: joi.number().required()
-})
+});
 
-export default {signUpSchema, signInSchema, acceptCodeSchema};
+const changePasswordSchema = joi.object({
+    newPassword: joi.string().min(6).required().pattern(new RegExp('^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{6,}$')),
+    oldPassword: joi.string().min(6).required().pattern(new RegExp('^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{6,}$'))
+});
+
+export default {signUpSchema, signInSchema, acceptCodeSchema, changePasswordSchema};

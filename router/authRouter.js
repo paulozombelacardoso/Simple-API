@@ -18,14 +18,18 @@ router.post('/signout', verifyToken, (req, res) =>
 {
     authController.signOut(req, res);
 });
-router.patch('/send-verification-email', verifyToken, (req, res) =>
+router.patch('/send-verification-email' ,(req, res) =>
 {
     authController.sendVerificationEmail(req, res);
 });
 
-router.patch('/verify-verification-code', verifyToken, (req, res) =>
+router.patch('/verify-verification-code', (req, res) =>
 {
     authController.verifyVerificationCode(req, res);
+});
+router.patch('/change-password', verifyToken, (req, res) =>
+{
+    authController.changePassword(req, res);
 });
 
 export default router;

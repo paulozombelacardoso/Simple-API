@@ -90,7 +90,7 @@ async function sendVerificationEmail(req, res) {
             return res.status(404).json({ sucess: false, message: "User not found" });
         }
         if (existingUser.verified) {
-            return res.status(404).json({ sucess: true, message: "You are already verified" });
+            return res.status(400).json({ sucess: true, message: "You are already verified" });
         }
         const codeValue = Math.floor(100000 + Math.random() * 900000).toString();
         let info = await transport.sendMail({
@@ -123,7 +123,7 @@ async function verifyVerificationCode(req, res) {
         const codeValue = providedCode.toString();
         const existingUser = await User.findOne({ email }).select("+verificationCode +verificationCodeValidation");
         if (existingUser.verified) {
-            return res.status(404).json({ sucess: true, message: "You are already verified" });
+            return res.status(400).json({ sucess: true, message: "You are already verified" });
         }
         if (!existingUser.verificationCode || !existingUser.verificationCodeValidation) {
             return res.status(404).json({ sucess: false, message: "Invalid verification code" });
@@ -146,4 +146,37 @@ async function verifyVerificationCode(req, res) {
     }
 }
 
-export default { signUp, signIn, signOut, sendVerificationEmail, verifyVerificationCode };
+async function changePassword(req, res)
+{
+    const {UserId, verfied} = req.user;
+    const  {oldPassword, newPassword} = req.body;
+    try {
+        const {error, value} = validator.changePasswordSchema.validate({oldPassword, newPassword});
+        if (error)
+        {
+            return res.status(401).json({ sucess: false, message: error.details[0].message });   
+        }
+        if (!verfied)
+        {
+            return res.status(403).json({sucess: false, message: "you are not verfied user"});
+        }
+        const existingUser = await User.findOne({_id: UserId}).select("+password");
+        if (!existingUser)
+        {
+            return res.status(404).json({sucess: false, message: "User not found"});
+        }
+        const result = await hashing.doHashValidation(oldPassword, existingUser.password);
+        if (!result)
+        {
+            return res.status(401).json({sucess: false, message: "Invalid old password"});
+        }
+        const hashedNewPassword = await hashing.dohash(newPassword, 10);
+        existingUser.password = hashedNewPassword;
+        await existingUser.save();
+        return res.status(200).json({sucess: true, message: "Password changed successfully"});
+    } catch (error) {
+         return res.status(500).json({ message: "Internal server error" });
+    }
+}
+
+export default { signUp, signIn, signOut, sendVerificationEmail, verifyVerificationCode, changePassword };
