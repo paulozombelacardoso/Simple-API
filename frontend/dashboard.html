@@ -7,114 +7,179 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-spinner"></div>
+    </div>
+
     <!-- Navbar -->
-    <nav style="border-bottom: 1px solid var(--glass-border); padding: 1rem 0; margin-bottom: 2rem;">
+    <nav style="border-bottom: 1px solid var(--glass-border); padding: 1rem 0; margin-bottom: 0; position: sticky; top: 0; z-index: 100; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px);">
         <div class="container" style="display: flex; justify-content: space-between; align-items: center; padding: 0 2rem;">
-            <div style="font-size: 1.5rem; font-weight: 800; background: linear-gradient(to right, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+            <div style="font-size: 1.5rem; font-weight: 800; background: linear-gradient(to right, #818cf8, #c084fc); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
                 PostMaster
             </div>
-            <div style="display: flex; gap: 1rem; align-items: center;">
-                <span id="user-email" style="color: var(--text-muted); font-size: 0.875rem;"></span>
-                <button onclick="logout()" class="btn btn-secondary btn-sm" style="padding: 0.5rem 1rem;">Logout</button>
+            <div style="display: flex; gap: 1.5rem; align-items: center;">
+                <span id="user-email" style="color: var(--text-muted); font-size: 0.875rem; font-weight: 500;"></span>
+                <button onclick="showLogoutModal()" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.875rem;">Logout</button>
             </div>
         </div>
     </nav>
 
-    <main class="container">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-            <h1>Your Posts</h1>
-            <button onclick="openModal()" class="btn btn-primary">
-                + Create Post
-            </button>
-        </div>
+    <main class="container" style="padding-top: 3rem;">
+        <div class="dashboard-grid">
+            <!-- Sidebar: Create Post -->
+            <aside class="create-post-sidebar fade-in">
+                <div class="glass-container" style="padding: 2rem;">
+                    <h2 style="margin-bottom: 1.5rem;">Create Post</h2>
+                    <form id="create-post-form">
+                        <div class="form-group" id="create-title-group">
+                            <label>Title</label>
+                            <input type="text" id="create-post-title" placeholder="Give your post a title" required>
+                            <div class="error-text">Title is required.</div>
+                        </div>
+                        <div class="form-group" id="create-desc-group">
+                            <label>Description</label>
+                            <textarea id="create-post-desc" rows="6" placeholder="What's on your mind?" required></textarea>
+                            <div class="error-text">Description is required.</div>
+                        </div>
+                        <button type="submit" id="create-post-btn" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                            Publish Post
+                        </button>
+                    </form>
+                </div>
+            </aside>
 
-        <div id="posts-container" class="posts-grid">
-            <!-- Posts will be loaded here -->
-        </div>
+            <!-- Main Content: Posts List -->
+            <section class="fade-in" style="animation-delay: 0.1s;">
+                <div class="section-title">
+                    <h2 style="margin-bottom: 0;">Your Recent Posts</h2>
+                    <div style="height: 1px; flex-grow: 1; background: var(--glass-border); opacity: 0.3;"></div>
+                </div>
 
-        <div id="pagination" class="pagination">
-            <!-- Pagination buttons -->
+                <div id="posts-container" class="posts-grid">
+                    <!-- Posts will be loaded here -->
+                </div>
+
+                <div class="empty-state" id="empty-state" style="display: none;">
+                    <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;">📝</div>
+                    <p style="font-size: 1.25rem;">No posts found.</p>
+                    <p style="color: var(--text-muted);">Start by creating your first post using the form on the left!</p>
+                </div>
+
+                <div id="pagination" class="pagination">
+                    <!-- Pagination buttons -->
+                </div>
+            </section>
         </div>
     </main>
 
-    <!-- Modal for Create/Edit -->
+    <!-- Edit Post Modal -->
     <div id="post-modal" class="modal-overlay">
         <div class="glass-container modal">
-            <h2 id="modal-title">Create New Post</h2>
-            <form id="post-form">
-                <input type="hidden" id="post-id">
+            <h2 style="margin-bottom: 1.5rem;">Edit Post</h2>
+            <form id="edit-post-form">
+                <input type="hidden" id="edit-post-id">
                 <div class="form-group">
                     <label>Title</label>
-                    <input type="text" id="post-title-input" placeholder="Post Title" required>
+                    <input type="text" id="edit-post-title" placeholder="Post Title" required>
                 </div>
                 <div class="form-group">
                     <label>Description</label>
-                    <textarea id="post-desc-input" rows="4" placeholder="Tell your story..." required></textarea>
+                    <textarea id="edit-post-desc" rows="5" placeholder="Description" required></textarea>
                 </div>
-                <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
-                    <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Post</button>
+                <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2.5rem;">
+                    <button type="button" onclick="closePostModal()" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" id="edit-submit-btn" class="btn btn-primary">Update Changes</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Notification -->
-    <div id="notification-container" class="notification"></div>
+    <!-- Logout Confirmation Modal -->
+    <div id="logout-modal" class="modal-overlay">
+        <div class="glass-container modal" style="max-width: 400px; text-align: center;">
+            <h2 style="margin-bottom: 1rem;">Confirm Logout</h2>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">Are you sure you want to log out of your account?</p>
+            <div style="display: flex; gap: 1rem; justify-content: center;">
+                <button onclick="closeLogoutModal()" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+                <button onclick="handleLogout()" class="btn btn-danger" style="flex: 1;">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
 
     <script src="app.js"></script>
     <script>
         // Check authentication
         if (!localStorage.getItem('token')) {
             window.location.href = 'index.html';
+        } else {
+            // Display email if available in token or from separate fetch
+            const token = localStorage.getItem('token');
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                document.getElementById('user-email').innerText = payload.email;
+            } catch(e) {}
         }
 
         // Initialize dashboard
         renderPosts();
 
-        // Modal Logic
-        function openModal(post = null) {
+        // --- Post Modal Logic ---
+        function openPostModal(post = null) {
             const modal = document.getElementById('post-modal');
-            const title = document.getElementById('modal-title');
-            const form = document.getElementById('post-form');
+            const form = document.getElementById('edit-post-form');
             
             if (post) {
-                title.innerText = 'Edit Post';
-                document.getElementById('post-id').value = post._id;
-                document.getElementById('post-title-input').value = post.title;
-                document.getElementById('post-desc-input').value = post.description;
-            } else {
-                title.innerText = 'Create New Post';
-                form.reset();
-                document.getElementById('post-id').value = '';
+                document.getElementById('edit-post-id').value = post._id;
+                document.getElementById('edit-post-title').value = post.title;
+                document.getElementById('edit-post-desc').value = post.description;
             }
             
-            modal.style.display = 'flex';
+            modal.classList.add('show');
         }
 
-        function closeModal() {
-            document.getElementById('post-modal').style.display = 'none';
+        function closePostModal() {
+            document.getElementById('post-modal').classList.remove('show');
         }
 
-        document.getElementById('post-form').onsubmit = async (e) => {
+        // --- Form Submissions ---
+        document.getElementById('create-post-form').onsubmit = async (e) => {
             e.preventDefault();
-            const id = document.getElementById('post-id').value;
-            const title = document.getElementById('post-title-input').value;
-            const description = document.getElementById('post-desc-input').value;
-
-            if (id) {
-                await updatePost(id, { title, description });
-            } else {
-                await createPost({ title, description });
-            }
-            closeModal();
-            renderPosts();
+            const title = document.getElementById('create-post-title').value;
+            const description = document.getElementById('create-post-desc').value;
+            await handleCreatePost({ title, description });
         };
 
-        // Close modal on outside click
+        document.getElementById('edit-post-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-post-id').value;
+            const title = document.getElementById('edit-post-title').value;
+            const description = document.getElementById('edit-post-desc').value;
+
+            await handleUpdatePost(id, { title, description });
+        };
+
+        // --- Logout Modal Logic ---
+        function showLogoutModal() {
+            document.getElementById('logout-modal').classList.add('show');
+        }
+
+        function closeLogoutModal() {
+            document.getElementById('logout-modal').classList.remove('show');
+        }
+
+        async function handleLogout() {
+            await logout();
+        }
+
+        // Close modals on outside click
         window.onclick = (e) => {
-            const modal = document.getElementById('post-modal');
-            if (e.target === modal) closeModal();
+            if (e.target.classList.contains('modal-overlay')) {
+                e.target.classList.remove('show');
+            }
         };
     </script>
 </body>
